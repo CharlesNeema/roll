@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Decision Dice - Break Analysis Paralysis</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
+        }
+
+        .container {
+            background: white;
+            border-radius: 24px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            padding: 40px;
+            max-width: 600px;
+            width: 100%;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .dice-icon {
+            width: 64px;
+            height: 64px;
+            margin: 0 auto 20px;
+            background: #667eea;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+        }
+
+        h1 {
+            font-size: 36px;
+            color: #1a202c;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            color: #718096;
+            font-size: 16px;
+        }
+
+        .options-list {
+            margin-bottom: 24px;
+        }
+
+        .option-row {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+
+        .option-input {
+            flex: 1;
+            padding: 14px;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            font-size: 16px;
+            transition: border-color 0.2s;
+        }
+
+        .option-input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .remove-btn {
+            padding: 14px;
+            background: #fee;
+            border: none;
+            border-radius: 12px;
+            color: #e53e3e;
+            cursor: pointer;
+            font-size: 20px;
+            transition: background 0.2s;
+        }
+
+        .remove-btn:hover {
+            background: #fdd;
+        }
+
+        .add-btn {
+            width: 100%;
+            padding: 14px;
+            border: 2px dashed #cbd5e0;
+            background: white;
+            border-radius: 12px;
+            color: #718096;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            margin-bottom: 24px;
+        }
+
+        .add-btn:hover {
+            border-color: #667eea;
+            color: #667eea;
+        }
+
+        .roll-btn {
+            width: 100%;
+            padding: 18px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            border-radius: 12px;
+            color: white;
+            font-size: 20px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.2s;
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+
+        .roll-btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .hint {
+            text-align: center;
+            color: #a0aec0;
+            font-size: 14px;
+            font-style: italic;
+            margin-top: 20px;
+        }
+
+        /* Rolling state */
+        .rolling-container {
+            text-align: center;
+        }
+
+        .countdown {
+            font-size: 96px;
+            font-weight: bold;
+            color: #667eea;
+            margin: 40px 0;
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        .result-box {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 40px;
+            border-radius: 16px;
+            font-size: 32px;
+            font-weight: bold;
+            margin: 30px 0;
+        }
+
+        .reset-btn {
+            padding: 16px 40px;
+            background: #2d3748;
+            border: none;
+            border-radius: 12px;
+            color: white;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .reset-btn:hover {
+            background: #1a202c;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .sparkle {
+            font-size: 64px;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div id="setupView">
+            <div class="header">
+                <div class="dice-icon">🎲</div>
+                <h1>Decision Dice</h1>
+                <p class="subtitle">Can't decide? Let randomness reveal what you really want.</p>
+            </div>
+
+            <div class="options-list" id="optionsList"></div>
+
+            <button class="add-btn" onclick="addOption()">+ Add Option</button>
+            <button class="roll-btn" onclick="rollDice()">Roll the Dice</button>
+
+            <p class="hint">
+                Pay attention to your gut feeling during the countdown. Disappointed? Pick the other option. Relieved? You have your answer.
+            </p>
+        </div>
+
+        <div id="rollingView" class="hidden rolling-container">
+            <div class="sparkle">✨</div>
+            <h2 style="font-size: 32px; margin-bottom: 10px;">How does this feel?</h2>
+            <p style="color: #718096; font-size: 18px; margin-bottom: 20px;">Notice your gut reaction...</p>
+            <div class="countdown" id="countdown">10</div>
+            <p style="color: #a0aec0; font-style: italic;">Relief? Disappointment? Excitement? That's your answer.</p>
+        </div>
+
+        <div id="resultView" class="hidden rolling-container">
+            <div class="dice-icon" style="margin: 0 auto 30px;">🎲</div>
+            <h2 style="font-size: 28px; margin-bottom: 20px;">The dice chose:</h2>
+            <div class="result-box" id="resultText"></div>
+            <p style="color: #718096; font-size: 18px; margin-bottom: 30px;">
+                But what matters is: <strong>how did you feel</strong> when you saw this coming?
+            </p>
+            <button class="reset-btn" onclick="reset()">Try Again</button>
+        </div>
+    </div>
+
+    <script>
+        let options = [''];
+        let result = null;
+
+        function renderOptions() {
+            const list = document.getElementById('optionsList');
+            list.innerHTML = '';
+            
+            options.forEach((option, index) => {
+                const row = document.createElement('div');
+                row.className = 'option-row';
+                
+                const input = document.createElement('input');
+                input.type = 'text';
+                input.className = 'option-input';
+                input.placeholder = `Option ${index + 1}`;
+                input.value = option;
+                input.oninput = (e) => updateOption(index, e.target.value);
+                
+                row.appendChild(input);
+                
+                if (options.length > 1) {
+                    const removeBtn = document.createElement('button');
+                    removeBtn.className = 'remove-btn';
+                    removeBtn.textContent = '×';
+                    removeBtn.onclick = () => removeOption(index);
+                    row.appendChild(removeBtn);
+                }
+                
+                list.appendChild(row);
+            });
+        }
+
+        function addOption() {
+            options.push('');
+            renderOptions();
+        }
+
+        function removeOption(index) {
+            if (options.length > 1) {
+                options.splice(index, 1);
+                renderOptions();
+            }
+        }
+
+        function updateOption(index, value) {
+            options[index] = value;
+        }
+
+        function rollDice() {
+            const validOptions = options.filter(opt => opt.trim() !== '');
+            
+            if (validOptions.length < 2) {
+                alert('Please add at least 2 options!');
+                return;
+            }
+
+            const randomIndex = Math.floor(Math.random() * validOptions.length);
+            result = validOptions[randomIndex];
+
+            document.getElementById('setupView').classList.add('hidden');
+            document.getElementById('rollingView').classList.remove('hidden');
+
+            let count = 10;
+            const countdownEl = document.getElementById('countdown');
+            
+            const timer = setInterval(() => {
+                count--;
+                countdownEl.textContent = count;
+                
+                if (count === 0) {
+                    clearInterval(timer);
+                    showResult();
+                }
+            }, 1000);
+        }
+
+        function showResult() {
+            document.getElementById('rollingView').classList.add('hidden');
+            document.getElementById('resultView').classList.remove('hidden');
+            document.getElementById('resultText').textContent = result;
+        }
+
+        function reset() {
+            document.getElementById('resultView').classList.add('hidden');
+            document.getElementById('setupView').classList.remove('hidden');
+            document.getElementById('countdown').textContent = '10';
+        }
+
+        // Initialize
+        renderOptions();
+    </script>
+</body>
+</html>
